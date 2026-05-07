@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Untitled</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Financeiro: PA vs PG</title>
+    <!-- MathJax para LaTeX -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <!-- Chart.js para Gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f0f2f5; margin: 0; padding: 20px; }
+        .container { max-width: 1200px; margin: auto; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        header { text-align: center; border-bottom: 2px solid #eee; margin-bottom: 25px; }
+        .controls { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 25px; }
+        .input-group { display: flex; flex-direction: column; }
+        input { padding: 8px; border: 1px solid #ccc; border-radius: 4px; width: 120px; }
+        button { background: #1e3a8a; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; align-self: flex-end; }
+        .simulator-grid { display: flex; gap: 20px; }
+        .column { flex: 1; padding: 15px; border-radius: 8px; border: 1px solid #e2e8f0; background: #fff; }
+        .left { border-top: 6px solid #3b82f6; }
+        .right { border-top: 6px solid #f59e0b; }
+        .formula-box { background: #eff6ff; padding: 10px; border-radius: 6px; text-align: center; margin: 10px 0; font-size: 1.1em; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.85em; }
+        th, td { padding: 8px; border-bottom: 1px solid #eee; text-align: center; }
+        canvas { margin-top: 20px; max-height: 250px; }
+        footer { text-align: center; margin-top: 30px; padding: 20px; border-top: 1px solid #eee; font-weight: bold; color: #64748b; }
+        @media (max-width: 850px) { .simulator-grid { flex-direction: column; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Comparativo: Juros Simples (PA) vs Compostos (PG)</h1>
+    </header>
+
+    <div class="controls">
+        <div class="input-group">
+            <label>Capital (C)</label>
+            <input type="number" id="cap" value="1000">
+        </div>
+        <div class="input-group">
+            <label>Taxa % (i)</label>
+            <input type="number" id="taxa" value="10">
+        </div>
+        <div class="input-group">
+            <label>Meses (n)</label>
+            <input type="number" id="tempo" value="10">
+        </div>
+        <button onclick="atualizarSimulador()">Simular</button>
+    </div>
+
+    <div class="simulator-grid">
+        <!-- JUROS SIMPLES -->
+        <div class="column left">
+            <h2 style="color:#1e40af; text-align: center;">Juros Simples (P.A.)</h2>
+            <div class="formula-box">\( M = C(1 + i \cdot n) \)</div>
+            <p style="font-size: 0.9em;">Crescimento linear: a <strong>Taxa Proporcional</strong> mantém a razão \( r = C \cdot i \) constante.</p>
+            <div id="tabSimples"></div>
+            <canvas id="chartSimples"></canvas>
+        </div>
+
+        <!-- JUROS COMPOSTOS -->
+        <div class="column right">
+            <h2 style="color:#92400e; text-align: center;">Juros Compostos (P.G.)</h2>
+            <div class="formula-box">\( M = C(1 + i)^n \)</div>
+            <p style="font-size: 0.9em;">Crescimento exponencial: a <strong>Taxa Equivalente</strong> gera uma razão \( q = (1+i) \).</p>
+            <div id="tabComposto"></div>
+            <canvas id="chartComposto"></canvas>
+        </div>
+    </div>
+
+    <footer>Desenvolvido por Fernando S. Lima</footer>
+</div>
+
+<script>
+    let chartS, chartC;
+
+    function atualizarSimulador() {
+        const C = parseFloat(document.getElementById('cap').value);
+        const i = parseFloat(document.getElementById('taxa').value) / 100;
+        const n = parseInt(document.getElementById('tempo').value);
+
+        const labels = [], dataS = [], dataC = [];
+        let htmlS = "<table><tr><th>Mês</th><th>Montante</th></tr>";
+        let htmlC = "<table><tr><th>Mês</th><th>Montante</th></tr>";
+
+        for (let t = 0; t <= n; t++) {
+            labels.push(`Mês ${t}`);
+            
+            // Cálculo Simples (PA)
+            let valS = C + (C * i * t);
+            dataS.push(valS.toFixed(2));
+            htmlS += `<tr><td>${t}</td><td>R$ ${valS.toFixed(2)}</td></tr>`;
+
+            // Cálculo Composto (PG)
+            let valC = C * Math.pow((1 + i), t);
+            dataC.push(valC.toFixed(2));
+            htmlC += `<tr><td>${t}</td><td>R$ ${valC.toFixed(2)}</td></tr>`;
+        }
+
+        document.getElementById('tabSimples').innerHTML = htmlS + "</table>";
+        document.getElementById('tabComposto').innerHTML = htmlC + "</table>";
+
+        renderChart('chartSimples', labels, dataS, 'Crescimento Linear (PA)', '#3b82f6', chartS, s => chartS = s);
+        renderChart('chartComposto', labels, dataC, 'Crescimento Exponencial (PG)', '#f59e0b', chartC, c => chartC = c);
+    }
+
+    function renderChart(id, labels, data, title, color, chartInstance, setInstance) {
+        if (chartInstance) chartInstance.destroy();
+        const ctx = document.getElementById(id).getContext('2d');
+        const newChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: title,
+                    data: data,
+                    borderColor: color,
+                    backgroundColor: color + '22',
+                    fill: true,
+                    tension: id === 'chartComposto' ? 0.4 : 0
+                }]
+            },
+            options: { responsive: true, plugins: { legend: { display: false } } }
+        });
+        setInstance(newChart);
+    }
+
+    window.onload = atualizarSimulador;
+</script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
